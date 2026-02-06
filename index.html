@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Genuis Baccarat • Premium</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:12px;
+ font-family:"Segoe UI",Arial;
+ background:radial-gradient(circle at top,#2a2a2a 0%,#050505 65%);
+ color:#eee;
+}
+.container{
+ max-width:1450px;
+ margin:auto;
+ background:linear-gradient(180deg,#141414,#0b0b0b);
+ padding:18px;
+ border-radius:16px;
+ box-shadow:0 0 40px rgba(255,215,0,.18),
+ inset 0 0 0 1px rgba(255,215,0,.18);
+}
+h1{text-align:center;color:#ffd700;margin:6px 0 14px}
+
+.controls{
+ display:flex;flex-wrap:wrap;justify-content:center;
+ gap:10px;margin-bottom:12px
+}
+button{
+ padding:10px 20px;font-size:15px;font-weight:600;
+ border:none;border-radius:10px;cursor:pointer;color:#fff;
+ box-shadow:0 6px 14px rgba(0,0,0,.7)
+}
+.player{background:#2980b9}
+.banker{background:#c0392b}
+.tie{background:#27ae60}
+.undo{background:#8e44ad}
+.clear{background:#7f8c8d}
+
+.stats{text-align:center;margin-bottom:10px}
+
+/* ===== กล่องเงื่อนไข (กล่องเดียว) ===== */
+.summary{
+ margin:10px auto 14px;
+ padding:14px;
+ max-width:420px;
+ background:linear-gradient(180deg,#000,#111);
+ border-radius:14px;
+ box-shadow:
+ inset 0 0 0 1px rgba(255,215,0,.35),
+ 0 0 18px rgba(255,215,0,.25);
+ font-size:16px;
+ line-height:1.6;
+}
+.summary b{color:#ffd700}
+
+/* ===== ROAD ===== */
+.road-wrapper{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:14px;
+ margin-bottom:14px;
+}
+.road{
+ background:#050505;
+ padding:12px;
+ border-radius:14px;
+ box-shadow:inset 0 0 0 1px rgba(255,215,0,.18);
+}
+.road h3{text-align:center;margin:0 0 6px;color:#ffd700}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(60,26px);
+ grid-template-rows:repeat(6,26px);
+ gap:3px;
+ overflow:hidden;
+}
+.cell{
+ width:26px;height:26px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ font-size:13px;font-weight:bold;
+}
+.B{background:#c0392b}
+.P{background:#2980b9}
+.T{background:#27ae60;font-size:11px}
+
+/* ===== ANALYSIS ===== */
+.group-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+ gap:14px;
+}
+.group{
+ border:2px solid #ffd700;
+ border-radius:16px;
+ padding:10px;
+ background:#080808;
+}
+.group h2{
+ margin:0 0 8px;
+ font-size:14px;
+ text-align:center;
+ color:#ffd700;
+ line-height:1.4;
+}
+.analysis{
+ background:#111;
+ padding:10px;
+ border-radius:12px;
+ margin-bottom:8px;
+ box-shadow:inset 0 0 0 1px rgba(255,215,0,.2);
+}
+.best{
+ color:#00ff99;
+ font-weight:900;
+ font-size:2.4em;
+ animation:blink .9s infinite;
+}
+@keyframes blink{50%{opacity:.3}}
+.dna-row{font-size:14px;word-break:break-all;margin-top:4px}
+</style>
+</head>
+
+<body>
+<body>
+
+<!-- 🔐 LOGIN -->
+<div id="loginBox" style="
+ max-width:360px;
+ margin:80px auto;
+ padding:20px;
+ background:#111;
+ border-radius:14px;
+ box-shadow:0 0 20px rgba(255,215,0,.3);
+ text-align:center;
+">
+ <h2 style="color:#ffd700">🔐 LOGIN</h2>
+ <input id="user" placeholder="User" style="width:100%;padding:10px;margin:6px 0;border-radius:8px"><br>
+ <input id="pass" type="password" placeholder="Password" style="width:100%;padding:10px;margin:6px 0;border-radius:8px"><br>
+ <button onclick="login()" style="margin-top:10px;padding:10px 20px;border-radius:10px;background:#ffd700;font-weight:bold">
+  LOGIN
+ </button>
+ <div id="err" style="color:red;display:none;margin-top:6px">❌ Login ผิด</div>
+</div>
+
+<div id="app" style="display:none">
+
+<div class="container">
+<h1>🧠 Genuis Baccarat</h1>
+
+<div id="expireInfo" style="
+ text-align:center;
+ margin-bottom:10px;
+ font-size:14px;
+ color:#ffd700;
+">
+ ⏳ วันหมดอายุ : 8 กุมภาพันธ์ พ.ศ. 2569
+</div>
+
+<div class="controls">
+ <button class="player" onclick="addResult('P')">PLAYER</button>
+ <button class="banker" onclick="addResult('B')">BANKER</button>
+ <button class="tie" onclick="addResult('T')">TIE</button>
+ <button class="undo" onclick="undo()">UNDO</button>
+ <button class="clear" onclick="clearAll()">CLEAR</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="summary" id="summary">
+📊 <b>เงื่อนไข</b><br>
+สาย % สูงสุด = 0%<br>
+จำนวนสายทั้งหมด = 0 สาย<br>
+P = 0 สาย<br>
+B = 0 สาย
+</div>
+
+<div class="road-wrapper">
+ <div class="road">
+  <h3>Bead Road</h3>
+  <div class="grid" id="bead"></div>
+ </div>
+ <div class="road">
+  <h3>Big Road</h3>
+  <div class="grid" id="bigroad"></div>
+ </div>
+</div>
+
+<div class="group-grid" id="analysisGrid"></div>
+</div>
+
+<script>
+
+const EXPIRE_DATE = new Date(2026, 1, 8, 23, 59, 59);
+
+if (new Date() > EXPIRE_DATE) {
+  document.body.innerHTML = `
+    <div style="
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      height:100vh;
+      background:#000;
+      color:#ffd700;
+      font-size:24px;
+      font-family:Segoe UI;
+      text-align:center;
+    ">
+      ⛔ โปรแกรมหมดอายุแล้ว<br>
+      (8 กุมภาพันธ์ พ.ศ. 2569)
+    </div>
+  `;
+}
+
+function login(){
+ const u=document.getElementById('user').value;
+ const p=document.getElementById('pass').value;
+ if(u==="1234" && p==="1234"){
+   document.getElementById('loginBox').style.display="none";
+   document.getElementById('app').style.display="block";
+ }else{
+   document.getElementById('err').style.display="block";
+ }
+}
+let history=[]
+let STRATEGY_COUNT=15
+let last=Array(STRATEGY_COUNT).fill(null)
+let dna=Array.from({length:STRATEGY_COUNT},()=>[])
+
+const acc=a=>a.length?Math.round(a.filter(x=>x==='✅').length/a.length*100):0
+const lastOf=s=>s[s.length-1]
+const opp=s=>s==='B'?'P':'B'
+const cnt=(s,x)=>s.filter(v=>v===x).length
+
+function addResult(r){
+ history.push(r)
+ if(r!=='T'){
+  last.forEach((rec,i)=>{ if(rec) dna[i].push(rec===r?'✅':'❌') })
+ }
+ render()
+}
+function undo(){
+ if(!history.length)return
+ history.pop()
+ dna.forEach(d=>d.pop())
+ render()
+}
+function clearAll(){
+ history=[]
+ last.fill(null)
+ dna.forEach(d=>d.length=0)
+ render()
+}
+
+function render(){
+ stats.textContent=`B:${cnt(history,'B')} | P:${cnt(history,'P')} | T:${cnt(history,'T')}`
+ renderBead();renderBig();analyze()
+}
+
+function renderBead(){
+ bead.innerHTML=""
+ history.forEach((r,i)=>{
+  let d=document.createElement("div")
+  d.className="cell "+r
+  d.textContent=r
+  d.style.gridColumn=Math.floor(i/6)+1
+  d.style.gridRow=i%6+1
+  bead.appendChild(d)
+ })
+}
+function renderBig(){
+ bigroad.innerHTML=""
+ let col=1,row=1,lastR=null,used={}
+ history.forEach(r=>{
+  if(r==='T')return
+  if(lastR===null){col=1;row=1}
+  else if(r===lastR){
+   if(row<6 && !used[col+','+(row+1)])row++
+   else col++
+  }else{col++;row=1}
+  used[col+','+row]=1
+  let d=document.createElement("div")
+  d.className="cell "+r
+  d.textContent=r
+  d.style.gridColumn=col
+  d.style.gridRow=row
+  bigroad.appendChild(d)
+  lastR=r
+ })
+}
+
+const strategyDefs=[
+ ["Majority","ฝั่งรวม",(s)=>cnt(s,'B')>=cnt(s,'P')?'B':'P'],
+ ["Focus","โฟกัส",(s)=>cnt(s.slice(-3),'B')>=2?'B':'P'],
+ ["Stability","เสถียร",(s)=>cnt(s.slice(-6),lastOf(s))>=4?lastOf(s):opp(lastOf(s))],
+
+ ["StreakCut","ตัดยาว",(s)=>s.slice(-3).every(v=>v===lastOf(s))?opp(lastOf(s)):lastOf(s)],
+ ["Snap","หักฉับ",(s)=>cnt(s.slice(-4),'B')===2?opp(lastOf(s)):lastOf(s)],
+ ["Inertia","แรงค้าง",(s)=>cnt(s.slice(-4),lastOf(s))>=3?lastOf(s):opp(lastOf(s))],
+
+ ["Pressure","แรงกด",(s)=>cnt(s.slice(-8),'B')>=6?'P':'B'],
+ ["Drift","ไหล",(s)=>cnt(s.slice(-12),'B')>cnt(s.slice(-12),'P')?'B':'P'],
+ ["Ratio","อัตราส่วน",(s)=>cnt(s,'B')/(cnt(s,'P')+1)>1.15?'B':'P'],
+
+ ["Swing","แกว่ง",(s)=>cnt(s.slice(-6),'P')>=4?'B':'P'],
+ ["Rebound","เด้งกลับ",(s)=>s.slice(-2)[0]===s.slice(-2)[1]?opp(lastOf(s)):lastOf(s)],
+ ["Shadow","เงาหลัง",(s)=>s.length>1?opp(s[s.length-2]):lastOf(s)],
+
+ ["Release","ปล่อย",(s)=>cnt(s.slice(-8),lastOf(s))<=2?lastOf(s):opp(lastOf(s))],
+ ["Anchor","จุดยึด",(s)=>cnt(s.slice(-5),'B')===3?'B':'P'],
+ ["Mirror","กระจก",(s)=>s.length>2?s[s.length-3]:lastOf(s)]
+]
+
+function analyze(){
+ let s=history.filter(x=>x!=='T')
+ analysisGrid.innerHTML=""
+ if(s.length<6)return
+
+ let maxAcc=Math.max(...dna.map(acc))
+ let p=0,b=0,count=0
+
+ strategyDefs.forEach((def,i)=>{
+  let pick=def[2](s)
+  last[i]=pick
+  if(acc(dna[i])===maxAcc){
+   count++
+   if(pick==='P')p++
+   if(pick==='B')b++
+  }
+ })
+
+ summary.innerHTML=
+ `📊 <b>เงื่อนไข</b><br>
+ สาย % สูงสุด = ${maxAcc}%<br>
+ จำนวนสายทั้งหมด = ${count} สาย<br>
+ P = ${p} สาย<br>
+ B = ${b} สาย`
+
+ const groupTitles=[
+  "กลุ่มที่ 1 : นิ่ง + จังหวะ + ยืนยัน (เล่นตามเค้า เหมาะกับ: เค้าเดินสวย ไม่ปิงปอง)",
+  "กลุ่มที่ 2 : จับจังหวะตัด / สวน เหมาะกับ: มังกรเริ่มอ่อน",
+  "กลุ่มที่ 3 : แรงกด + การไหล เหมาะกับ: เค้าลากฝืน",
+  "กลุ่มที่ 4 : เค้าแกว่ง / ปิงปอง เหมาะกับ: โต๊ะหลอก สลับบ่อย",
+  "กลุ่มที่ 5 : ท้ายเค้า / ไม้ปล่อย เหมาะกับ: ปลายรอบ"
+ ]
+
+ for(let g=0;g<5;g++){
+  let box=document.createElement("div")
+  box.className="group"
+  box.innerHTML=`<h2>${groupTitles[g]}</h2>`
+  for(let i=0;i<3;i++){
+   let idx=g*3+i
+   let def=strategyDefs[idx]
+   let best=acc(dna[idx])===maxAcc?'best':''
+   box.innerHTML+=`
+   <div class="analysis">
+    <b>${def[0]}</b><br>
+    <span class="${best}">${last[idx]}</span> |
+    ${acc(dna[idx])}%
+    <div class="dna-row">${dna[idx].join(" ")}</div>
+   </div>`
+  }
+  analysisGrid.appendChild(box)
+ }
+}
+render()
+</script>
+</body>
+</html>
